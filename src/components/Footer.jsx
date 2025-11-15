@@ -4,17 +4,42 @@ import { SETTINGS_API, API_BASE_URL, REQUEST_CONFIG } from "../api";
 import "./Footer.css";
 import { Link } from "react-router-dom";
 
+// --- START: STATIC FALLBACK DATA ---
+const STATIC_SETTINGS_FALLBACK = {
+  whatsapp: "0335 7550755",
+  address: "117-C Zafar Ullah Rd, Satellite Town, Sargodha, 40100",
+  phone: "0483252717", // Default phone number
+  email: "sihs.edu.pk@gmail.com", // Default email
+  socialLinks: {
+    facebook: "https://www.facebook.com/sihs.edu.pk/",
+    instagram: "https://www.instagram.com/sihs.sargodha/",
+  },
+};
+// --- END: STATIC FALLBACK DATA ---
+
 function Footer() {
-  const [settings, setSettings] = useState(null);
-  
+  // Initialize settings with the static fallback data
+  const [settings, setSettings] = useState(STATIC_SETTINGS_FALLBACK);
+
   // Extract the root domain for API contact
   const baseDomainUrl = API_BASE_URL.replace("/api", "");
 
   useEffect(() => {
     fetch(SETTINGS_API.SITE) // Use the centralized API constant
-      .then((res) => res.json())
+      .then((res) => {
+        // Only attempt to parse if the response is successful
+        if (res.ok) {
+          return res.json();
+        }
+        // If fetch succeeds but response status is not ok (e.g., 404),
+        // we'll still keep the initial STATIC_SETTINGS_FALLBACK.
+        throw new Error("Network response was not ok.");
+      })
       .then((data) => setSettings(data))
-      .catch((err) => console.error("Error fetching settings:", err));
+      .catch((err) => {
+        console.error("Error fetching settings, using fallback data:", err);
+        // The state is already the fallback, no change needed on error.
+      });
   }, []);
 
   return (
@@ -38,7 +63,6 @@ function Footer() {
             <div className="footer-col">
               <div className="footer-title">Quick Links</div>
               <ul className="footer-links">
-                {/* ... existing links ... */}
                 <li>
                   <a href="/">
                     <i className="fas fa-chevron-right"></i> Home
@@ -67,21 +91,21 @@ function Footer() {
               <div className="footer-contact">
                 <p>
                   <i className="fas fa-phone-alt"></i> <strong>Phone:</strong>{" "}
-                  {settings?.phone || "Loading..."}
+                  {settings?.phone}
                 </p>
                 <p>
                   <i className="fas fa-circle"></i>{" "}
                   <strong>Whatsapp:</strong>{" "}
-                  {settings?.whatsapp || "Loading..."}
+                  {settings?.whatsapp}
                 </p>
                 <p>
                   <i className="fas fa-envelope"></i> <strong>Email:</strong>{" "}
-                  {settings?.email || "Loading..."}
+                  {settings?.email}
                 </p>
                 <p>
                   <i className="fas fa-map-marker-alt"></i>{" "}
                   <strong>Address:</strong>{" "}
-                  {settings?.address || "Loading..."}
+                  {settings?.address}
                 </p>
 
                 <div className="social-icons">
@@ -134,7 +158,6 @@ function Footer() {
                     message: e.target.message.value,
                   };
                   try {
-                    // FIXED: Use API_BASE_URL to dynamically construct the contact endpoint
                     const response = await fetch(
                       `${API_BASE_URL}/contact`,
                       REQUEST_CONFIG.POST(formData) // Use the POST config from api.js

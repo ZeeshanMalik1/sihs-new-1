@@ -1,17 +1,43 @@
 import React, { useState, useEffect } from "react";
 // Import API constants
-import { SETTINGS_API } from "../api"; 
+import { SETTINGS_API } from "../api";
 import "./OurLocation.css";
 
+// --- START: STATIC FALLBACK DATA ---
+const STATIC_SETTINGS_FALLBACK = {
+  address: "117-C Zafar Ullah Rd, Satellite Town, Sargodha, 40100",
+  phone: "0483252717", // Default phone number
+  email: "sihs.edu.pk@gmail.com", 
+  // A publicly working/safe map URL fallback
+  mapEmbedUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3380.5148370935412!2d72.68144240000001!3d32.082368599999995!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x392177c78290fa5f%3A0x565020a87a5cbf2!2sSargodha%20Institute%20of%20Health%20Sciences!5e0!3m2!1sen!2s!4v1763187693751!5m2!1sen!2s",
+  openingHours: {
+    mondayFriday: "8:00 AM - 4:00 PM",
+    saturday: "Closed",
+    sunday: "Closed",
+  },
+};
+// --- END: STATIC FALLBACK DATA ---
+
+
 function OurLocation() {
-  const [settings, setSettings] = useState(null);
+  // Initialize settings with the static fallback data
+  const [settings, setSettings] = useState(STATIC_SETTINGS_FALLBACK);
 
   useEffect(() => {
-    // FIXED: Use SETTINGS_API.SITE to fetch site settings consistently
+    // Attempt to fetch live data from the backend
     fetch(SETTINGS_API.SITE)
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) {
+          // Throw an error if the HTTP status is not 200-299
+          throw new Error("Network response was not ok.");
+        }
+        return res.json();
+      })
       .then((data) => setSettings(data))
-      .catch((err) => console.error("Error fetching settings:", err));
+      .catch((err) => {
+        console.error("Error fetching settings, using static fallback:", err);
+        // If fetch fails, the initial state (STATIC_SETTINGS_FALLBACK) is kept.
+      });
   }, []);
 
   return (
@@ -20,14 +46,12 @@ function OurLocation() {
         <h2 className="section-title">Our Location</h2>
 
         <div className="contact-section-card">
+          {/* Map Column */}
           <div className="col" style={{ flex: 1 }}>
             <div className="map-container-compact">
               <iframe
-                src={
-                  // FIXED: Removed the invalid URL and kept the setting property
-                  settings?.mapEmbedUrl ||
-                  "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1000!2d72.6784!3d32.0673!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTPCsDQzJzA1LjAiTiA3MMKwMDgnNDIuMCJF!5e0!3m2!1sen!2s!4v1647416393710!5m2!1sen!2s"
-                }
+                // Use the mapEmbedUrl from the state (which is guaranteed to exist)
+                src={settings?.mapEmbedUrl}
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
@@ -36,6 +60,7 @@ function OurLocation() {
             </div>
           </div>
 
+          {/* Contact Info Column */}
           <div className="col" style={{ flex: 1 }}>
             <div className="contact-info-compact">
               <h3
@@ -52,7 +77,7 @@ function OurLocation() {
                 <i className="fas fa-map-marker-alt"></i>
                 <div>
                   <strong>Address</strong>
-                  <p>{settings?.address || "Loading..."}</p>
+                  <p>{settings?.address}</p>
                 </div>
               </div>
 
@@ -60,7 +85,7 @@ function OurLocation() {
                 <i className="fas fa-phone-alt"></i>
                 <div>
                   <strong>Phone</strong>
-                  <p>{settings?.phone || "Loading..."}</p>
+                  <p>{settings?.phone}</p>
                 </div>
               </div>
 
@@ -68,7 +93,7 @@ function OurLocation() {
                 <i className="fas fa-envelope"></i>
                 <div>
                   <strong>Email</strong>
-                  <p>{settings?.email || "Loading..."}</p>
+                  <p>{settings?.email}</p>
                 </div>
               </div>
 
@@ -85,18 +110,18 @@ function OurLocation() {
                 <li>
                   <span>Monday - Friday:</span>{" "}
                   <span>
-                    {settings?.openingHours?.mondayFriday || "Loading..."}
+                    {settings?.openingHours?.mondayFriday}
                   </span>
                 </li>
                 <li>
                   <span>Saturday:</span>{" "}
                   <span>
-                    {settings?.openingHours?.saturday || "Loading..."}
+                    {settings?.openingHours?.saturday}
                   </span>
                 </li>
                 <li>
                   <span>Sunday:</span>{" "}
-                  <span>{settings?.openingHours?.sunday || "Loading..."}</span>
+                  <span>{settings?.openingHours?.sunday}</span>
                 </li>
               </ul>
             </div>
